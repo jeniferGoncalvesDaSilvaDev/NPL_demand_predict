@@ -1,0 +1,31 @@
+COMANDOS GIT PARA CONFIGURAR O REPOSITÓRIO:
+
+1. Adicionar todos os arquivos principais:
+git add main.py modelo.py test.py README.md .gitignore replit.md
+
+2. Fazer o primeiro commit:
+git commit -m "Initial commit: FastAPI demand elasticity analysis API with NLP and numerical calculations"
+
+3. Definir branch principal:
+git branch -M main
+
+4. Adicionar remote do seu repositório GitHub:
+git remote add origin https://github.com/jeniferGoncalvesDaSilvaDev/NPL_demand_predict.git
+
+5. Fazer push para o GitHub:
+git push -u origin main
+
+ARQUIVOS INCLUÍDOS NO REPOSITÓRIO:
+- main.py: API FastAPI com endpoints REST
+- modelo.py: Funções de NLP e cálculos de elasticidade
+- test.py: 17 testes unitários completos
+- README.md: Documentação completa do projeto
+- .gitignore: Configuração para ignorar arquivos desnecessários
+- replit.md: Documentação técnica e arquitetura
+
+STATUS DO PROJETO:
+✅ API funcionando completamente
+✅ Testes unitários passando (17/17)
+✅ Documentação completa
+✅ Estrutura modular organizada
+✅ Pronto para deploy
