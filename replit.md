@@ -8,15 +8,21 @@ Preferred communication style: Simple, everyday language.
 
 # System Architecture
 
+## Modular Structure (Updated August 2025)
+The codebase is now organized into three separate files for better maintainability:
+- **main.py**: FastAPI application with REST endpoints and HTTP error handling
+- **modelo.py**: Core business logic for elasticity calculations and NLP text classification
+- **test.py**: Comprehensive unit tests using pytest with 17 test cases covering all functionality
+
 ## API Framework
 - **FastAPI**: Chosen as the web framework for its automatic API documentation, built-in request validation, and high performance with async support
 - **Pydantic Models**: Used for request validation and data serialization, ensuring type safety and automatic API documentation
 - **CORS Middleware**: Configured to allow cross-origin requests from any domain for maximum compatibility
 
 ## NLP Integration
-- **Transformers Library**: Integrates Hugging Face's transformers pipeline for text classification
+- **Transformers Library**: Integrates Hugging Face's transformers pipeline for text classification with graceful fallback
 - **DistilBERT Model**: Uses "distilbert-base-uncased" as the pre-trained model for demand classification
-- **Graceful Degradation**: Implements error handling to continue operation even if the NLP model fails to load
+- **Graceful Degradation**: Implements error handling to continue operation even if the NLP model fails to load or transformers library is unavailable
 - **Label Mapping**: Custom mapping system to convert model outputs to business-friendly labels (Alta/Média/Baixa)
 
 ## Data Processing
@@ -28,6 +34,12 @@ Preferred communication style: Simple, everyday language.
 - **Modular Endpoints**: Separate endpoints for text analysis, elasticity calculations, and combined analysis
 - **Standardized Models**: Well-defined Pydantic models for each request type with validation rules
 - **Field Descriptions**: Comprehensive field documentation for API usability
+
+## Testing Infrastructure
+- **Unit Tests**: Complete test coverage with 17 test cases using pytest
+- **Mocking**: Uses unittest.mock for testing NLP functionality without requiring actual model loading
+- **Integration Tests**: Tests complete workflows and edge cases
+- **Error Testing**: Validates proper error handling for invalid inputs
 
 # External Dependencies
 

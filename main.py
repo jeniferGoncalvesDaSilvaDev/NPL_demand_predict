@@ -3,17 +3,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Dict, Any
 import uvicorn
-from math import isclose
 import os
 
-# Try to import transformers with graceful fallback
-try:
-    from transformers import pipeline
-    TRANSFORMERS_AVAILABLE = True
-except ImportError:
-    print("Transformers not available - NLP functionality will be disabled")
-    TRANSFORMERS_AVAILABLE = False
-    pipeline = None
+# Import model functions
+from modelo import (
+    predict_demand,
+    prever_elasticidade_por_numeros,
+    analisar_demanda_completa,
+    classifier
+)
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -31,25 +29,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize NLP pipeline with graceful degradation
-classifier = None
-if TRANSFORMERS_AVAILABLE:
-    try:
-        # Try to load the model with CPU only configuration
-        classifier = pipeline("text-classification", model="distilbert-base-uncased", device=-1)
-        print("NLP model loaded successfully")
-    except Exception as e:
-        print(f"Warning: Could not load NLP model: {e}")
-        print("API will run without NLP functionality")
-else:
-    print("Transformers library not available - NLP functionality disabled")
 
-# Label mapping for NLP classification
-label_mapping = {
-    "LABEL_0": "Alta",
-    "LABEL_1": "Média", 
-    "LABEL_2": "Baixa"
-}
 
 # Pydantic models for request validation
 class TextDemandRequest(BaseModel):
@@ -82,97 +62,7 @@ class CombinedAnalysisResponse(BaseModel):
     analise_numerica: ElasticityResponse
     consistente: bool
 
-# Core functions (from original code)
-def predict_demand(text: str) -> Dict[str, Any]:
-    """
-    Predicts demand elasticity classification based on text using NLP
-    """
-    if classifier is None:
-        raise HTTPException(status_code=503, detail="NLP model not available")
-    
-    try:
-        result = classifier(text)[0]
-        predicted_label = result["label"]
-        confidence = result.get("score", 0.0)
-        classification = label_mapping.get(predicted_label, "Desconhecida")
-        
-        return {
-            "prediction": classification,
-            "confidence": confidence
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error in NLP prediction: {str(e)}")
 
-def calcular_elasticidade_preco_demanda(preco_inicial: float, preco_final: float,
-                                      demanda_inicial: float, demanda_final: float) -> float:
-    """
-    Calculates price elasticity of demand
-    """
-    try:
-        delta_q = demanda_final - demanda_inicial
-        delta_p = preco_final - preco_inicial
-
-        if isclose(preco_inicial, 0.0) or isclose(demanda_inicial, 0.0):
-            raise ValueError("Preço ou demanda inicial não pode ser zero.")
-        
-        if isclose(delta_p, 0.0):
-            raise ValueError("Variação de preço não pode ser zero.")
-
-        percentual_q = delta_q / demanda_inicial
-        percentual_p = delta_p / preco_inicial
-
-        epd = percentual_q / percentual_p
-        return round(epd, 4)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except ZeroDivisionError:
-        raise HTTPException(status_code=400, detail="Divisão por zero na calculation de elasticidade")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro no cálculo de elasticidade: {str(e)}")
-
-def classificar_elasticidade_por_epd(epd: float) -> str:
-    """
-    Classifies elasticity based on EPD value
-    """
-    if epd < -1:
-        return "Alta"
-    elif -1 <= epd <= -0.5:
-        return "Média"
-    else:
-        return "Baixa"
-
-def prever_elasticidade_por_numeros(preco_inicial: float, preco_final: float,
-                                  demanda_inicial: float, demanda_final: float) -> Dict[str, Any]:
-    """
-    Predicts elasticity classification based on numerical calculation
-    """
-    epd = calcular_elasticidade_preco_demanda(preco_inicial, preco_final, demanda_inicial, demanda_final)
-    classificacao = classificar_elasticidade_por_epd(epd)
-    return {
-        "epd_value": epd,
-        "classificacao": classificacao
-    }
-
-def analisar_demanda_completa(texto: str, preco_inicial: float, preco_final: float,
-                            demanda_inicial: float, demanda_final: float) -> Dict[str, Any]:
-    """
-    Complete demand analysis combining text and numerical approaches
-    """
-    # Text-based analysis
-    resultado_texto_data = predict_demand(texto)
-    resultado_texto = resultado_texto_data["prediction"]
-
-    # Numerical analysis
-    resultado_numerico = prever_elasticidade_por_numeros(preco_inicial, preco_final, demanda_inicial, demanda_final)
-
-    # Check consistency
-    consistencia = resultado_texto == resultado_numerico["classificacao"]
-
-    return {
-        "analise_texto": resultado_texto,
-        "analise_numerica": resultado_numerico,
-        "consistente": consistencia
-    }
 
 # API Endpoints
 @app.get("/")
@@ -195,35 +85,54 @@ async def predict_demand_from_text(request: TextDemandRequest):
     """
     Predicts demand elasticity classification based on text analysis using NLP
     """
-    result = predict_demand(request.text)
-    return TextDemandResponse(**result)
+    try:
+        result = predict_demand(request.text)
+        return TextDemandResponse(**result)
+    except Exception as e:
+        if "NLP model not available" in str(e):
+            raise HTTPException(status_code=503, detail="NLP model not available")
+        else:
+            raise HTTPException(status_code=500, detail=f"Error in NLP prediction: {str(e)}")
 
 @app.post("/calculate/elasticity", response_model=ElasticityResponse)
 async def calculate_elasticity(request: ElasticityRequest):
     """
     Calculates price elasticity of demand and provides classification
     """
-    result = prever_elasticidade_por_numeros(
-        request.preco_inicial,
-        request.preco_final,
-        request.demanda_inicial,
-        request.demanda_final
-    )
-    return ElasticityResponse(**result)
+    try:
+        result = prever_elasticidade_por_numeros(
+            request.preco_inicial,
+            request.preco_final,
+            request.demanda_inicial,
+            request.demanda_final
+        )
+        return ElasticityResponse(**result)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro no cálculo de elasticidade: {str(e)}")
 
 @app.post("/analyze/combined", response_model=CombinedAnalysisResponse)
 async def combined_analysis(request: CombinedAnalysisRequest):
     """
     Performs complete demand analysis combining text and numerical approaches
     """
-    result = analisar_demanda_completa(
-        request.text,
-        request.preco_inicial,
-        request.preco_final,
-        request.demanda_inicial,
-        request.demanda_final
-    )
-    return CombinedAnalysisResponse(**result)
+    try:
+        result = analisar_demanda_completa(
+            request.text,
+            request.preco_inicial,
+            request.preco_final,
+            request.demanda_inicial,
+            request.demanda_final
+        )
+        return CombinedAnalysisResponse(**result)
+    except Exception as e:
+        if "NLP model not available" in str(e):
+            raise HTTPException(status_code=503, detail="NLP model not available for combined analysis")
+        elif "Preço ou demanda inicial não pode ser zero" in str(e) or "Variação de preço não pode ser zero" in str(e):
+            raise HTTPException(status_code=400, detail=str(e))
+        else:
+            raise HTTPException(status_code=500, detail=f"Erro na análise combinada: {str(e)}")
 
 @app.get("/health")
 async def health_check():
