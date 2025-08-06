@@ -1,7 +1,7 @@
 COMANDOS GIT PARA CONFIGURAR O REPOSITÓRIO:
 
 1. Adicionar todos os arquivos principais:
-git add main.py modelo.py test.py README.md .gitignore replit.md
+git add main.py modelo.py test.py README.md .gitignore replit.md dependencies.txt
 
 2. Fazer o primeiro commit:
 git commit -m "Initial commit: FastAPI demand elasticity analysis API with NLP and numerical calculations"
@@ -20,6 +20,7 @@ ARQUIVOS INCLUÍDOS NO REPOSITÓRIO:
 - modelo.py: Funções de NLP e cálculos de elasticidade
 - test.py: 17 testes unitários completos
 - README.md: Documentação completa do projeto
+- dependencies.txt: Lista de dependências do projeto
 - .gitignore: Configuração para ignorar arquivos desnecessários
 - replit.md: Documentação técnica e arquitetura
 

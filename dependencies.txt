@@ -1,0 +1,27 @@
+# Dependências do Projeto NPL Demand Predict
+# Para instalar: pip install -r dependencies.txt
+
+# Web Framework
+fastapi==0.116.1
+uvicorn==0.35.0
+
+# Validação de Dados
+pydantic==2.11.7
+
+# Machine Learning / NLP
+transformers>=4.30.0
+torch>=2.0.0
+
+# Testes
+pytest>=7.4.0
+
+# HTTP Requests (para testes da API)
+requests>=2.31.0
+
+# Dependências implícitas importantes:
+# - starlette (incluída com FastAPI)
+# - numpy (incluída com transformers/torch)
+# - tokenizers (incluída com transformers)
+
+# Instalação completa recomendada:
+# pip install fastapi uvicorn pydantic transformers torch pytest requests

@@ -23,7 +23,12 @@ Esta é uma API REST construída com FastAPI que combina análise de texto via N
 ### Instalação
 
 ```bash
-pip install fastapi uvicorn pydantic transformers torch
+pip install -r dependencies.txt
+```
+
+Ou instale individualmente:
+```bash
+pip install fastapi uvicorn pydantic transformers torch pytest requests
 ```
 
 ### Uso
